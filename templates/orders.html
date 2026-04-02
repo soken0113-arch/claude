@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}受注伝票 - 伝票管理システム{% endblock %}
+{% block content %}
+<h1>受注伝票</h1>
+
+<div class="form-card">
+    <h2>新規受注</h2>
+    <form method="POST" action="{{ url_for('order_add') }}">
+        <div class="form-row">
+            <div class="form-group">
+                <label>顧客 *</label>
+                <select name="customer_id" required>
+                    <option value="">選択してください</option>
+                    {% for c in customers %}
+                    <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>受注日 *</label>
+                <input type="date" name="order_date" required value="{{ today }}">
+            </div>
+            <div class="form-group">
+                <label>納期 *</label>
+                <input type="date" name="delivery_date" required>
+            </div>
+        </div>
+
+        <h3 style="margin: 16px 0 8px;">明細</h3>
+        <table id="items-table">
+            <thead>
+                <tr>
+                    <th>品目</th>
+                    <th>めっき種類</th>
+                    <th>数量（ロット）</th>
+                    <th>単価（円）</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="items-body">
+                <tr>
+                    <td><input type="text" name="item_name[]" required placeholder="品目名"></td>
+                    <td>
+                        <select name="plating_type[]">
+                            {% for pt in plating_types %}
+                            <option>{{ pt }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td><input type="number" name="quantity[]" required min="1" value="1"></td>
+                    <td><input type="number" name="unit_price[]" required min="0" value="0"></td>
+                    <td><button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">-</button></td>
+                </tr>
+            </tbody>
+        </table>
+        <button type="button" class="btn btn-sm btn-outline" onclick="addRow()">+ 明細追加</button>
+
+        <div class="form-row" style="margin-top:12px;">
+            <div class="form-group">
+                <label>備考</label>
+                <textarea name="notes" rows="2"></textarea>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">受注登録</button>
+        </div>
+    </form>
+</div>
+
+<h2>受注一覧</h2>
+<table>
+    <thead>
+        <tr>
+            <th>伝票番号</th>
+            <th>顧客名</th>
+            <th>受注日</th>
+            <th>納期</th>
+            <th>合計金額</th>
+            <th>ステータス</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for o in orders %}
+        <tr>
+            <td>{{ o.order_number }}</td>
+            <td>{{ o.customer_name }}</td>
+            <td>{{ o.order_date }}</td>
+            <td>{{ o.delivery_date }}</td>
+            <td style="text-align:right">{{ "{:,}".format(o.total or 0) }} 円</td>
+            <td>
+                {% if o.status == '受注' %}<span class="badge badge-blue">{{ o.status }}</span>
+                {% elif o.status == '納品済' %}<span class="badge badge-green">{{ o.status }}</span>
+                {% elif o.status == '請求済' %}<span class="badge badge-orange">{{ o.status }}</span>
+                {% endif %}
+            </td>
+            <td><a href="{{ url_for('order_detail', oid=o.id) }}" class="btn btn-sm btn-outline">詳細</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;color:#999;">受注がありません</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addRow() {
+    const tbody = document.getElementById('items-body');
+    const row = tbody.rows[0].cloneNode(true);
+    row.querySelectorAll('input').forEach(inp => {
+        if (inp.type === 'number') inp.value = inp.name.includes('quantity') ? '1' : '0';
+        else inp.value = '';
+    });
+    tbody.appendChild(row);
+}
+function removeRow(btn) {
+    const tbody = document.getElementById('items-body');
+    if (tbody.rows.length > 1) btn.closest('tr').remove();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}納品書 {{ delivery.delivery_number }} - 伝票管理システム{% endblock %}
+{% block content %}
+<div class="screen-only">
+    <h1>納品書 {{ delivery.delivery_number }}</h1>
+
+    <div class="form-card">
+        <div class="form-row">
+            <div class="form-group">
+                <label>納品書番号</label>
+                <div style="padding:8px 0;font-weight:bold">{{ delivery.delivery_number }}</div>
+            </div>
+            <div class="form-group">
+                <label>受注伝票</label>
+                <div style="padding:8px 0">{{ delivery.order_number }}</div>
+            </div>
+            <div class="form-group">
+                <label>顧客名</label>
+                <div style="padding:8px 0">{{ delivery.customer_name }}</div>
+            </div>
+            <div class="form-group">
+                <label>納品日</label>
+                <div style="padding:8px 0">{{ delivery.delivery_date }}</div>
+            </div>
+        </div>
+        {% if delivery.notes %}
+        <div class="form-row">
+            <div class="form-group">
+                <label>備考</label>
+                <div style="padding:8px 0">{{ delivery.notes }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <h2>明細</h2>
+    <table>
+        <thead><tr><th>品目</th><th>めっき種類</th><th>数量</th><th>単価</th><th>小計</th></tr></thead>
+        <tbody>
+            {% set ns = namespace(total=0) %}
+            {% for item in items %}
+            {% set subtotal = item.quantity * item.unit_price %}
+            {% set ns.total = ns.total + subtotal %}
+            <tr>
+                <td>{{ item.item_name }}</td>
+                <td>{{ item.plating_type }}</td>
+                <td style="text-align:right">{{ item.quantity }}</td>
+                <td style="text-align:right">{{ "{:,}".format(item.unit_price) }} 円</td>
+                <td style="text-align:right">{{ "{:,}".format(subtotal) }} 円</td>
+            </tr>
+            {% endfor %}
+            <tr style="font-weight:bold"><td colspan="4" style="text-align:right">合計</td><td style="text-align:right">{{ "{:,}".format(ns.total) }} 円</td></tr>
+        </tbody>
+    </table>
+
+    <div class="form-actions" style="margin-top:16px;">
+        <button onclick="window.print()" class="btn btn-outline">印刷</button>
+        <a href="{{ url_for('deliveries') }}" class="btn btn-outline">一覧に戻る</a>
+    </div>
+</div>
+
+<!-- Print version -->
+<div class="print-area">
+    <div class="print-header"><h1>納 品 書</h1></div>
+    <table class="print-info" style="margin-bottom:20px;width:100%">
+        <tr><td style="width:100px"><strong>納品書番号:</strong></td><td>{{ delivery.delivery_number }}</td><td style="width:80px"><strong>納品日:</strong></td><td>{{ delivery.delivery_date }}</td></tr>
+        <tr><td><strong>顧客名:</strong></td><td>{{ delivery.customer_name }}</td><td><strong>受注番号:</strong></td><td>{{ delivery.order_number }}</td></tr>
+        {% if delivery.customer_address %}<tr><td><strong>住所:</strong></td><td colspan="3">{{ delivery.customer_address }}</td></tr>{% endif %}
+    </table>
+    <table>
+        <thead><tr><th>品目</th><th>めっき種類</th><th>数量</th><th>単価</th><th>小計</th></tr></thead>
+        <tbody>
+            {% set ns2 = namespace(total=0) %}
+            {% for item in items %}
+            {% set subtotal = item.quantity * item.unit_price %}
+            {% set ns2.total = ns2.total + subtotal %}
+            <tr>
+                <td>{{ item.item_name }}</td>
+                <td>{{ item.plating_type }}</td>
+                <td style="text-align:right">{{ item.quantity }}</td>
+                <td style="text-align:right">{{ "{:,}".format(item.unit_price) }} 円</td>
+                <td style="text-align:right">{{ "{:,}".format(subtotal) }} 円</td>
+            </tr>
+            {% endfor %}
+            <tr style="font-weight:bold"><td colspan="4" style="text-align:right">合計</td><td style="text-align:right">{{ "{:,}".format(ns2.total) }} 円</td></tr>
+        </tbody>
+    </table>
+    {% if delivery.notes %}<p style="margin-top:12px"><strong>備考:</strong> {{ delivery.notes }}</p>{% endif %}
+</div>
+{% endblock %}

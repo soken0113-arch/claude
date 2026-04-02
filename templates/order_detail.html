@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}受注伝票 {{ order.order_number }} - 伝票管理システム{% endblock %}
+{% block content %}
+<div class="screen-only">
+    <h1>受注伝票 {{ order.order_number }}</h1>
+
+    <div class="form-card">
+        <div class="form-row">
+            <div class="form-group">
+                <label>伝票番号</label>
+                <div style="padding:8px 0;font-weight:bold">{{ order.order_number }}</div>
+            </div>
+            <div class="form-group">
+                <label>顧客名</label>
+                <div style="padding:8px 0">{{ order.customer_name }}</div>
+            </div>
+            <div class="form-group">
+                <label>受注日</label>
+                <div style="padding:8px 0">{{ order.order_date }}</div>
+            </div>
+            <div class="form-group">
+                <label>納期</label>
+                <div style="padding:8px 0">{{ order.delivery_date }}</div>
+            </div>
+            <div class="form-group">
+                <label>ステータス</label>
+                <div style="padding:8px 0">
+                    {% if order.status == '受注' %}<span class="badge badge-blue">{{ order.status }}</span>
+                    {% elif order.status == '納品済' %}<span class="badge badge-green">{{ order.status }}</span>
+                    {% elif order.status == '請求済' %}<span class="badge badge-orange">{{ order.status }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% if order.notes %}
+        <div class="form-row">
+            <div class="form-group">
+                <label>備考</label>
+                <div style="padding:8px 0">{{ order.notes }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <h2>明細</h2>
+    <table>
+        <thead>
+            <tr><th>品目</th><th>めっき種類</th><th>数量</th><th>単価</th><th>小計</th></tr>
+        </thead>
+        <tbody>
+            {% set ns = namespace(total=0) %}
+            {% for item in items %}
+            {% set subtotal = item.quantity * item.unit_price %}
+            {% set ns.total = ns.total + subtotal %}
+            <tr>
+                <td>{{ item.item_name }}</td>
+                <td>{{ item.plating_type }}</td>
+                <td style="text-align:right">{{ item.quantity }}</td>
+                <td style="text-align:right">{{ "{:,}".format(item.unit_price) }} 円</td>
+                <td style="text-align:right">{{ "{:,}".format(subtotal) }} 円</td>
+            </tr>
+            {% endfor %}
+            <tr style="font-weight:bold">
+                <td colspan="4" style="text-align:right">合計</td>
+                <td style="text-align:right">{{ "{:,}".format(ns.total) }} 円</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="form-actions" style="margin-top:16px;">
+        <form method="POST" action="{{ url_for('order_status', oid=order.id) }}" style="display:flex;gap:8px;align-items:center;">
+            <select name="status" style="padding:8px;border-radius:6px;border:1px solid #ddd;">
+                <option value="受注" {% if order.status=='受注' %}selected{% endif %}>受注</option>
+                <option value="納品済" {% if order.status=='納品済' %}selected{% endif %}>納品済</option>
+                <option value="請求済" {% if order.status=='請求済' %}selected{% endif %}>請求済</option>
+            </select>
+            <button type="submit" class="btn btn-success btn-sm">ステータス更新</button>
+        </form>
+        <button onclick="window.print()" class="btn btn-outline">印刷</button>
+        <a href="{{ url_for('orders') }}" class="btn btn-outline">一覧に戻る</a>
+    </div>
+</div>
+
+<!-- Print version -->
+<div class="print-area">
+    <div class="print-header">
+        <h1>受 注 伝 票</h1>
+    </div>
+    <table class="print-info" style="margin-bottom:20px;width:100%">
+        <tr><td style="width:100px"><strong>伝票番号:</strong></td><td>{{ order.order_number }}</td><td style="width:100px"><strong>受注日:</strong></td><td>{{ order.order_date }}</td></tr>
+        <tr><td><strong>顧客名:</strong></td><td>{{ order.customer_name }}</td><td><strong>納期:</strong></td><td>{{ order.delivery_date }}</td></tr>
+        {% if order.customer_address %}<tr><td><strong>住所:</strong></td><td colspan="3">{{ order.customer_address }}</td></tr>{% endif %}
+        {% if order.customer_phone %}<tr><td><strong>TEL:</strong></td><td colspan="3">{{ order.customer_phone }}</td></tr>{% endif %}
+    </table>
+    <table>
+        <thead><tr><th>品目</th><th>めっき種類</th><th>数量</th><th>単価</th><th>小計</th></tr></thead>
+        <tbody>
+            {% set ns2 = namespace(total=0) %}
+            {% for item in items %}
+            {% set subtotal = item.quantity * item.unit_price %}
+            {% set ns2.total = ns2.total + subtotal %}
+            <tr>
+                <td>{{ item.item_name }}</td>
+                <td>{{ item.plating_type }}</td>
+                <td style="text-align:right">{{ item.quantity }}</td>
+                <td style="text-align:right">{{ "{:,}".format(item.unit_price) }} 円</td>
+                <td style="text-align:right">{{ "{:,}".format(subtotal) }} 円</td>
+            </tr>
+            {% endfor %}
+            <tr style="font-weight:bold"><td colspan="4" style="text-align:right">合計</td><td style="text-align:right">{{ "{:,}".format(ns2.total) }} 円</td></tr>
+        </tbody>
+    </table>
+    {% if order.notes %}<p style="margin-top:12px"><strong>備考:</strong> {{ order.notes }}</p>{% endif %}
+</div>
+{% endblock %}

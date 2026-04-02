@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}伝票管理システム{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h2>伝票管理</h2>
+            <small>めっき業務システム</small>
+        </div>
+        <ul>
+            <li><a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">&#9633; ダッシュボード</a></li>
+            <li><a href="{{ url_for('customers') }}" class="{% if request.endpoint == 'customers' %}active{% endif %}">&#9634; 顧客管理</a></li>
+            <li><a href="{{ url_for('orders') }}" class="{% if 'order' in request.endpoint %}active{% endif %}">&#9635; 受注伝票</a></li>
+            <li><a href="{{ url_for('deliveries') }}" class="{% if 'deliver' in request.endpoint %}active{% endif %}">&#9636; 納品書</a></li>
+            <li><a href="{{ url_for('invoices') }}" class="{% if 'invoice' in request.endpoint %}active{% endif %}">&#9637; 請求書</a></li>
+        </ul>
+    </nav>
+    <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

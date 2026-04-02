@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}請求書 - 伝票管理システム{% endblock %}
+{% block content %}
+<h1>請求書</h1>
+
+<div class="form-card">
+    <h2>請求書作成</h2>
+    <form method="POST" action="{{ url_for('invoice_add') }}">
+        <div class="form-row">
+            <div class="form-group">
+                <label>顧客 *</label>
+                <select name="customer_id" id="customer-select" required onchange="loadOrders(this.value)">
+                    <option value="">選択してください</option>
+                    {% for c in customers %}
+                    <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>発行日 *</label>
+                <input type="date" name="issue_date" required>
+            </div>
+            <div class="form-group">
+                <label>支払期限 *</label>
+                <input type="date" name="due_date" required>
+            </div>
+        </div>
+
+        <div id="orders-section" style="display:none;margin-top:12px;">
+            <h3 style="margin-bottom:8px;">対象受注（納品済）</h3>
+            <div id="orders-list"></div>
+        </div>
+
+        <div class="form-row" style="margin-top:12px;">
+            <div class="form-group">
+                <label>備考</label>
+                <textarea name="notes" rows="2"></textarea>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">請求書作成</button>
+        </div>
+    </form>
+</div>
+
+<h2>請求書一覧</h2>
+<table>
+    <thead>
+        <tr>
+            <th>請求書番号</th>
+            <th>顧客名</th>
+            <th>発行日</th>
+            <th>支払期限</th>
+            <th>合計金額</th>
+            <th>ステータス</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for inv in invoices %}
+        <tr>
+            <td>{{ inv.invoice_number }}</td>
+            <td>{{ inv.customer_name }}</td>
+            <td>{{ inv.issue_date }}</td>
+            <td>{{ inv.due_date }}</td>
+            <td style="text-align:right">{{ "{:,}".format(inv.total or 0) }} 円</td>
+            <td>
+                {% if inv.status == '未入金' %}<span class="badge badge-red">{{ inv.status }}</span>
+                {% elif inv.status == '入金済' %}<span class="badge badge-green">{{ inv.status }}</span>
+                {% endif %}
+            </td>
+            <td><a href="{{ url_for('invoice_detail', iid=inv.id) }}" class="btn btn-sm btn-outline">詳細</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;color:#999;">請求書がありません</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function loadOrders(customerId) {
+    const section = document.getElementById('orders-section');
+    const list = document.getElementById('orders-list');
+    if (!customerId) { section.style.display = 'none'; return; }
+    fetch('/api/customer_orders/' + customerId)
+        .then(r => r.json())
+        .then(orders => {
+            if (orders.length === 0) {
+                list.innerHTML = '<p style="color:#999;font-size:14px;">この顧客の納品済受注はありません</p>';
+            } else {
+                let html = '<table><thead><tr><th><input type="checkbox" onchange="toggleAll(this)"></th><th>受注番号</th><th>受注日</th><th>金額</th></tr></thead><tbody>';
+                orders.forEach(o => {
+                    html += '<tr><td><input type="checkbox" name="order_ids[]" value="' + o.id + '"></td>';
+                    html += '<td>' + o.order_number + '</td>';
+                    html += '<td>' + o.order_date + '</td>';
+                    html += '<td style="text-align:right">' + (o.total || 0).toLocaleString() + ' 円</td></tr>';
+                });
+                html += '</tbody></table>';
+                list.innerHTML = html;
+            }
+            section.style.display = 'block';
+        });
+}
+function toggleAll(cb) {
+    document.querySelectorAll('input[name="order_ids[]"]').forEach(c => c.checked = cb.checked);
+}
+</script>
+{% endblock %}

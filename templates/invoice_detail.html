@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}請求書 {{ invoice.invoice_number }} - 伝票管理システム{% endblock %}
+{% block content %}
+<div class="screen-only">
+    <h1>請求書 {{ invoice.invoice_number }}</h1>
+
+    <div class="form-card">
+        <div class="form-row">
+            <div class="form-group">
+                <label>請求書番号</label>
+                <div style="padding:8px 0;font-weight:bold">{{ invoice.invoice_number }}</div>
+            </div>
+            <div class="form-group">
+                <label>顧客名</label>
+                <div style="padding:8px 0">{{ invoice.customer_name }}</div>
+            </div>
+            <div class="form-group">
+                <label>発行日</label>
+                <div style="padding:8px 0">{{ invoice.issue_date }}</div>
+            </div>
+            <div class="form-group">
+                <label>支払期限</label>
+                <div style="padding:8px 0">{{ invoice.due_date }}</div>
+            </div>
+            <div class="form-group">
+                <label>ステータス</label>
+                <div style="padding:8px 0">
+                    {% if invoice.status == '未入金' %}<span class="badge badge-red">{{ invoice.status }}</span>
+                    {% elif invoice.status == '入金済' %}<span class="badge badge-green">{{ invoice.status }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% if invoice.notes %}
+        <div class="form-row">
+            <div class="form-group">
+                <label>備考</label>
+                <div style="padding:8px 0">{{ invoice.notes }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <h2>明細</h2>
+    <table>
+        <thead><tr><th>品目</th><th>めっき種類</th><th>数量</th><th>単価</th><th>小計</th></tr></thead>
+        <tbody>
+            {% set ns = namespace(total=0) %}
+            {% for item in items %}
+            {% set subtotal = item.quantity * item.unit_price %}
+            {% set ns.total = ns.total + subtotal %}
+            <tr>
+                <td>{{ item.item_name }}</td>
+                <td>{{ item.plating_type }}</td>
+                <td style="text-align:right">{{ item.quantity }}</td>
+                <td style="text-align:right">{{ "{:,}".format(item.unit_price) }} 円</td>
+                <td style="text-align:right">{{ "{:,}".format(subtotal) }} 円</td>
+            </tr>
+            {% endfor %}
+            <tr style="font-weight:bold"><td colspan="4" style="text-align:right">合計</td><td style="text-align:right">{{ "{:,}".format(ns.total) }} 円</td></tr>
+        </tbody>
+    </table>
+
+    <div class="form-actions" style="margin-top:16px;">
+        <form method="POST" action="{{ url_for('invoice_status', iid=invoice.id) }}" style="display:flex;gap:8px;align-items:center;">
+            <select name="status" style="padding:8px;border-radius:6px;border:1px solid #ddd;">
+                <option value="未入金" {% if invoice.status=='未入金' %}selected{% endif %}>未入金</option>
+                <option value="入金済" {% if invoice.status=='入金済' %}selected{% endif %}>入金済</option>
+            </select>
+            <button type="submit" class="btn btn-success btn-sm">ステータス更新</button>
+        </form>
+        <button onclick="window.print()" class="btn btn-outline">印刷</button>
+        <a href="{{ url_for('invoices') }}" class="btn btn-outline">一覧に戻る</a>
+    </div>
+</div>
+
+<!-- Print version -->
+<div class="print-area">
+    <div class="print-header"><h1>請 求 書</h1></div>
+    <table class="print-info" style="margin-bottom:20px;width:100%">
+        <tr><td style="width:100px"><strong>請求書番号:</strong></td><td>{{ invoice.invoice_number }}</td><td style="width:80px"><strong>発行日:</strong></td><td>{{ invoice.issue_date }}</td></tr>
+        <tr><td><strong>顧客名:</strong></td><td>{{ invoice.customer_name }}</td><td><strong>支払期限:</strong></td><td>{{ invoice.due_date }}</td></tr>
+        {% if invoice.customer_address %}<tr><td><strong>住所:</strong></td><td colspan="3">{{ invoice.customer_address }}</td></tr>{% endif %}
+    </table>
+    <table>
+        <thead><tr><th>品目</th><th>めっき種類</th><th>数量</th><th>単価</th><th>小計</th></tr></thead>
+        <tbody>
+            {% set ns2 = namespace(total=0) %}
+            {% for item in items %}
+            {% set subtotal = item.quantity * item.unit_price %}
+            {% set ns2.total = ns2.total + subtotal %}
+            <tr>
+                <td>{{ item.item_name }}</td>
+                <td>{{ item.plating_type }}</td>
+                <td style="text-align:right">{{ item.quantity }}</td>
+                <td style="text-align:right">{{ "{:,}".format(item.unit_price) }} 円</td>
+                <td style="text-align:right">{{ "{:,}".format(subtotal) }} 円</td>
+            </tr>
+            {% endfor %}
+            <tr style="font-weight:bold"><td colspan="4" style="text-align:right">合計</td><td style="text-align:right">{{ "{:,}".format(ns2.total) }} 円</td></tr>
+        </tbody>
+    </table>
+    {% if invoice.notes %}<p style="margin-top:12px"><strong>備考:</strong> {{ invoice.notes }}</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}納品書 - 伝票管理システム{% endblock %}
+{% block content %}
+<h1>納品書</h1>
+
+<div class="form-card">
+    <h2>納品書作成</h2>
+    <form method="POST" action="{{ url_for('delivery_add') }}">
+        <div class="form-row">
+            <div class="form-group">
+                <label>受注伝票 *</label>
+                <select name="order_id" required>
+                    <option value="">選択してください</option>
+                    {% for o in available_orders %}
+                    <option value="{{ o.id }}">{{ o.order_number }} - {{ o.customer_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>納品日 *</label>
+                <input type="date" name="delivery_date" required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>備考</label>
+                <textarea name="notes" rows="2"></textarea>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">納品書作成</button>
+        </div>
+    </form>
+</div>
+
+<h2>納品書一覧</h2>
+<table>
+    <thead>
+        <tr>
+            <th>納品書番号</th>
+            <th>受注伝票</th>
+            <th>顧客名</th>
+            <th>納品日</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for d in deliveries %}
+        <tr>
+            <td>{{ d.delivery_number }}</td>
+            <td>{{ d.order_number }}</td>
+            <td>{{ d.customer_name }}</td>
+            <td>{{ d.delivery_date }}</td>
+            <td><a href="{{ url_for('delivery_detail', did=d.id) }}" class="btn btn-sm btn-outline">詳細</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;color:#999;">納品書がありません</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

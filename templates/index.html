@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}ダッシュボード - 伝票管理システム{% endblock %}
+{% block content %}
+<h1>ダッシュボード</h1>
+<div class="cards">
+    <div class="card blue">
+        <h3>受注（未納品）</h3>
+        <div class="number">{{ order_count }}</div>
+    </div>
+    <div class="card green">
+        <h3>納品済</h3>
+        <div class="number">{{ delivery_count }}</div>
+    </div>
+    <div class="card orange">
+        <h3>未入金請求</h3>
+        <div class="number">{{ invoice_unpaid }}</div>
+    </div>
+    <div class="card purple">
+        <h3>登録顧客数</h3>
+        <div class="number">{{ customer_count }}</div>
+    </div>
+</div>
+
+<h2>最近の受注</h2>
+<table>
+    <thead>
+        <tr>
+            <th>伝票番号</th>
+            <th>顧客名</th>
+            <th>受注日</th>
+            <th>納期</th>
+            <th>ステータス</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for o in recent_orders %}
+        <tr>
+            <td>{{ o.order_number }}</td>
+            <td>{{ o.customer_name }}</td>
+            <td>{{ o.order_date }}</td>
+            <td>{{ o.delivery_date }}</td>
+            <td>
+                {% if o.status == '受注' %}<span class="badge badge-blue">{{ o.status }}</span>
+                {% elif o.status == '納品済' %}<span class="badge badge-green">{{ o.status }}</span>
+                {% elif o.status == '請求済' %}<span class="badge badge-orange">{{ o.status }}</span>
+                {% endif %}
+            </td>
+            <td><a href="{{ url_for('order_detail', oid=o.id) }}" class="btn btn-sm btn-outline">詳細</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;color:#999;">まだ受注がありません</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
